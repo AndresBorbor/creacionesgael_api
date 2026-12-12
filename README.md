@@ -129,6 +129,25 @@ curl -X PATCH http://localhost:3001/api/admin/productos/ID \
 
 Pruebas: `npm test` · Tipos: `npm run typecheck` · Compilar: `npm run build`
 
+## Supabase local (Docker)
+
+Con Docker Desktop abierto, Supabase corre en tu computadora con el mismo esquema:
+
+1. `npm run db:start` (la primera vez descarga las imágenes). Aplica la migración,
+   `supabase/local/fotos_http_local.sql`, `seed.sql` y `seed_local.sql`.
+2. `npx supabase status` muestra la URL (`http://127.0.0.1:54321`) y las claves locales;
+   cópialas a `.env` con `DATA_SOURCE=supabase`.
+3. `npm run fotos:ejemplo` sube las fotos de los productos de ejemplo al Storage local.
+4. `npm run dev`. Studio queda en `http://127.0.0.1:54323`.
+
+- `npm run db:reset` borra los datos locales y los vuelve a cargar desde cero.
+- `npm run db:stop` apaga los contenedores (los datos se conservan).
+- `npx supabase test db` corre las pruebas SQL de `supabase/tests/`.
+- Solo en local: `seed_local.sql` (33 productos falsos) y `local/fotos_http_local.sql`, que
+  acepta fotos `http://` del Storage local. En producción las fotos deben ser `https://`.
+- Analytics está desactivado en `config.jsonc`: su contenedor (Vector) no funciona con
+  Docker Desktop en Windows.
+
 ## Conectar con Supabase
 
 1. Crea un proyecto en Supabase (plan gratuito).

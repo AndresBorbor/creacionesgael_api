@@ -57,6 +57,36 @@ duplicarlo. Solo la clave de servicio puede llamarla.
 Respuesta paginada: `{ "datos": [...], "total": 3, "pagina": 1, "limite": 24 }`.
 Errores: `{ "error": { "mensaje": "...", "detalles": [...] } }`.
 
+### Formas de respuesta
+
+Producto (público):
+
+```json
+{
+  "id": "uuid",
+  "nombre": "Flor de fomix",
+  "descripcion": "Flor decorativa de 20 cm",
+  "precio": 3.5,
+  "stock": null,
+  "destacado": true,
+  "categoria": { "id": "uuid", "nombre": "Flores", "slug": "flores" },
+  "imagenes": [{ "id": "uuid", "url": "https://...", "orden": 0, "es_principal": true }],
+  "imagen_principal": "https://...",
+  "creado_en": "2026-12-12T15:00:00.000Z"
+}
+```
+
+- `precio` es número con hasta 2 decimales, en dólares.
+- `stock` en `null` significa que se hace bajo pedido.
+- `categoria` e `imagen_principal` pueden ser `null`.
+- El producto de administración agrega `activo`, `origen` (`whatsapp` o `admin`),
+  `registrado_por` y `actualizado_en`.
+
+Categoría: `{ "id", "nombre", "slug", "descripcion", "orden", "activo" }`.
+
+Códigos de error: `400` datos no válidos, `401` falta o falla el token, `404` no existe,
+`409` slug repetido, `429` demasiadas peticiones, `500` error interno.
+
 ### Públicos
 
 | Método | Ruta | Descripción |

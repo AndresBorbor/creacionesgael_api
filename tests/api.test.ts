@@ -77,6 +77,27 @@ describe("catálogo público", () => {
     expect((await request(app).get("/api/productos")).body.total).toBe(2);
   });
 
+  it("no publica productos de una categoría oculta, y los vuelve a mostrar al reactivarla", async () => {
+    const fiestas = "8a1f0c55-1111-4c3e-9a51-000000000002";
+    await admin(request(app).patch(`/api/admin/categorias/${fiestas}`)).send({ activo: false });
+
+    const lista = await request(app).get("/api/productos");
+    expect(lista.body.total).toBe(2);
+    expect(lista.body.datos.map((p: { id: string }) => p.id)).not.toContain(CENTRO);
+    expect((await request(app).get(`/api/productos/${CENTRO}`)).status).toBe(404);
+    expect((await request(app).get("/api/productos?q=centro")).body.total).toBe(0);
+    // La administración sí lo sigue viendo
+    expect((await admin(request(app).get(`/api/admin/productos/${CENTRO}`))).status).toBe(200);
+
+    await admin(request(app).patch(`/api/admin/categorias/${fiestas}`)).send({ activo: true });
+    expect((await request(app).get(`/api/productos/${CENTRO}`)).status).toBe(200);
+  });
+
+  it("los productos sin categoría sí se publican", async () => {
+    await admin(request(app).patch(`/api/admin/productos/${CENTRO}`)).send({ categoria_id: null });
+    expect((await request(app).get(`/api/productos/${CENTRO}`)).body.categoria).toBeNull();
+  });
+
   it("responde 404 en rutas desconocidas", async () => {
     expect((await request(app).get("/api/nada")).status).toBe(404);
   });

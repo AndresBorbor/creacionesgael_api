@@ -94,6 +94,10 @@ Códigos de error: `400` datos no válidos, `401` falta o falla el token, `404` 
 | GET | `/salud` | Comprueba que la API está viva |
 | GET | `/api/productos` | Productos activos. Filtros: `categoria` (slug), `q` (texto), `pagina`, `limite` (máx. 50) |
 | GET | `/api/productos/:id` | Un producto activo |
+
+Los productos de una categoría oculta (`activo = false`) no se publican aunque estén activos;
+reaparecen al reactivar la categoría. Los productos sin categoría sí se publican. La
+administración los ve todos.
 | GET | `/api/categorias` | Categorías activas |
 
 ### Administración

@@ -30,9 +30,13 @@ export class MemoriaCatalogoRepository implements CatalogoRepository {
     return { ...p, categoria: c ? { id: c.id, nombre: c.nombre, slug: c.slug } : null };
   }
 
-  private filtrar(filtro: FiltroProductos): Pagina<ProductoAdmin> {
+  private filtrar(
+    filtro: FiltroProductos,
+    incluir: (p: ProductoAdmin) => boolean = () => true,
+  ): Pagina<ProductoAdmin> {
     const q = filtro.q ? normalizar(filtro.q.trim()) : "";
     const lista = this.productos
+      .filter(incluir)
       .map((p) => this.conCategoria(p))
       .filter((p) => filtro.activo === undefined || p.activo === filtro.activo)
       .filter((p) => !filtro.categoria || p.categoria?.slug === filtro.categoria)
@@ -58,14 +62,20 @@ export class MemoriaCatalogoRepository implements CatalogoRepository {
     return resto;
   }
 
+  // Público: un producto activo se oculta si su categoría está oculta (sin categoría sí se ve)
+  private categoriaVisible(p: ProductoAdmin): boolean {
+    if (!p.categoria) return true;
+    return this.categorias.some((c) => c.id === p.categoria!.id && c.activo);
+  }
+
   async listarProductos(filtro: FiltroProductos) {
-    const pagina = this.filtrar({ ...filtro, activo: true });
+    const pagina = this.filtrar({ ...filtro, activo: true }, (p) => this.categoriaVisible(p));
     return { ...pagina, datos: pagina.datos.map((p) => this.publico(p)) };
   }
 
   async obtenerProducto(id: string) {
     const p = this.productos.find((x) => x.id === id && x.activo);
-    return p ? this.publico(this.conCategoria(p)) : null;
+    return p && this.categoriaVisible(p) ? this.publico(this.conCategoria(p)) : null;
   }
 
   async listarCategorias() {

@@ -87,7 +87,18 @@ export class SupabaseCatalogoRepository implements CatalogoRepository {
     this.admin = createClient(cfg.url, cfg.serviceRoleKey, opciones);
   }
 
-  private consultaProductos(cliente: SupabaseClient, filtro: FiltroProductos) {
+  // Filtro PostgREST para el catálogo público: sin categoría, o con una categoría activa.
+  // Así un producto activo de una categoría oculta no aparece en la web.
+  // (Con RLS la clave anon solo ve las categorías activas.)
+  private async filtroCategoriaVisible(): Promise<string> {
+    const { data, error } = await this.publico.from("categorias").select("id").eq("activo", true);
+    if (error) lanzar(error);
+    const ids = (data as { id: string }[]).map((c) => c.id);
+    return ids.length ? `categoria_id.is.null,categoria_id.in.(${ids.join(",")})` : "categoria_id.is.null";
+  }
+
+  /** `visibles`: condición de filtroCategoriaVisible (solo catálogo público). */
+  private consultaProductos(cliente: SupabaseClient, filtro: FiltroProductos, visibles?: string) {
     const joinCategoria = filtro.categoria
       ? "categoria:categorias!inner(id, nombre, slug)"
       : "categoria:categorias(id, nombre, slug)";
@@ -98,7 +109,10 @@ export class SupabaseCatalogoRepository implements CatalogoRepository {
     if (filtro.categoria) consulta = consulta.eq("categoria.slug", filtro.categoria);
     if (filtro.activo !== undefined) consulta = consulta.eq("activo", filtro.activo);
     const q = filtro.q ? limpiarBusqueda(filtro.q) : "";
-    if (q) consulta = consulta.or(`nombre.ilike.%${q}%,descripcion.ilike.%${q}%`);
+    const busqueda = q ? `nombre.ilike.%${q}%,descripcion.ilike.%${q}%` : "";
+    // Un solo parámetro "or" (PostgREST no admite repetirlo): búsqueda Y categoría visible
+    if (busqueda && visibles) consulta = consulta.or(`and(or(${busqueda}),or(${visibles}))`);
+    else if (busqueda || visibles) consulta = consulta.or(busqueda || visibles!);
 
     const desde = (filtro.pagina - 1) * filtro.limite;
     return consulta
@@ -108,10 +122,12 @@ export class SupabaseCatalogoRepository implements CatalogoRepository {
   }
 
   async listarProductos(filtro: FiltroProductos): Promise<Pagina<Producto>> {
-    const { data, error, count } = await this.consultaProductos(this.publico, {
-      ...filtro,
-      activo: true,
-    });
+    const visibles = await this.filtroCategoriaVisible();
+    const { data, error, count } = await this.consultaProductos(
+      this.publico,
+      { ...filtro, activo: true },
+      visibles,
+    );
     if (error) lanzar(error);
     return {
       datos: (data as unknown as FilaProducto[]).map(aProductoPublico),
@@ -122,11 +138,13 @@ export class SupabaseCatalogoRepository implements CatalogoRepository {
   }
 
   async obtenerProducto(id: string): Promise<Producto | null> {
+    const visibles = await this.filtroCategoriaVisible();
     const { data, error } = await this.publico
       .from("productos")
       .select(`${CAMPOS_PRODUCTO}, categoria:categorias(id, nombre, slug)`)
       .eq("id", id)
       .eq("activo", true)
+      .or(visibles)
       .maybeSingle();
     if (error) lanzar(error);
     return data ? aProductoPublico(data as unknown as FilaProducto) : null;

@@ -180,3 +180,16 @@ nunca en la web ni en el repositorio.
 | `ADMIN_API_TOKEN` | Token de los endpoints `/api/admin` (mín. 32 caracteres) |
 | `CORS_ORIGINS` | Orígenes permitidos, separados por coma |
 | `TRUST_PROXY` | `1` si corre detrás de un proxy |
+
+## Docker
+
+`Dockerfile` con dos etapas: `dev` (tsx watch) y `prod` (JS compilado, sin devDependencies,
+usuario `node`, healthcheck en `/salud`). Las variables no van en la imagen:
+
+```bash
+docker build --target prod -t creacionesgael/api .
+docker run --env-file .env -p 3001:3001 creacionesgael/api
+```
+
+Para levantar todo junto (api, web, bot y Supabase local) usa `npm run docker:up` desde el
+[espacio de trabajo](https://github.com/AndresBorbor/creacionesgael).

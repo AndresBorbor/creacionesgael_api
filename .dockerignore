@@ -1,0 +1,16 @@
+# Solo entra a la imagen lo necesario para compilar: nunca secretos ni dependencias del host
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+.git
+.github
+supabase
+scripts
+tests
+*.log
+*.md
+Dockerfile
+.dockerignore

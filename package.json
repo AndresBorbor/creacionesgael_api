@@ -2,6 +2,7 @@
   "name": "creacionesgael-api",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "API del catálogo de Creaciones Gael",
   "type": "module",
   "engines": {
